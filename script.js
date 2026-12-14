@@ -249,7 +249,7 @@ document.addEventListener('DOMContentLoaded', () => {
 -----------------------------------------
 sent via katpanadesert.com`;
 
-      const whatsappURL = `https://wa.me/923110000797?text=${encodeURIComponent(waMessageText)}`;
+      const whatsappURL = `https://wa.me/923350991548?text=${encodeURIComponent(waMessageText)}`;
 
       // Update redirect button link
       if (waRedirectBtn) {
