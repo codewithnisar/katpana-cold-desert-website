@@ -1,3 +1,4 @@
+
 document.addEventListener('DOMContentLoaded', () => {
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -10,6 +11,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const backTop = $('#backTop');
 
   function toggleMenu(open) {
+    if (!menuToggle || !mobileMenu) return;
+
     menuToggle.setAttribute('aria-expanded', String(open));
     mobileMenu.classList.toggle('open', open);
     mobileMenu.setAttribute('aria-hidden', String(!open));
@@ -38,11 +41,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $$('.mobile-menu a').forEach(link => {
     link.addEventListener('click', e => {
       const href = link.getAttribute('href');
+
       if (href && href.startsWith('#')) {
         e.preventDefault();
         toggleMenu(false);
 
-        // Small delay to allow mobile drawer to slide away smoothly
         setTimeout(() => {
           scrollToSection(href);
         }, 200);
@@ -54,6 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $$('.desktop-nav a, .footer-links a, .announcement-link, .nav-actions a').forEach(link => {
     link.addEventListener('click', e => {
       const href = link.getAttribute('href');
+
       if (href && href.startsWith('#')) {
         e.preventDefault();
         scrollToSection(href);
@@ -63,7 +67,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Scroll Header & Back-to-Top
   window.addEventListener('scroll', () => {
-    backTop.classList.toggle('visible', window.scrollY > 600);
+    if (backTop) {
+      backTop.classList.toggle('visible', window.scrollY > 600);
+    }
   }, { passive: true });
 
   if (backTop) {
@@ -104,6 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => {
       filterBtns.forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
+
       const filter = btn.dataset.filter;
 
       galleryItems.forEach(item => {
@@ -114,33 +121,50 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
 
-      currentGalleryList = galleryItems.filter(item => item.style.display !== 'none');
+      currentGalleryList = galleryItems.filter(
+        item => item.style.display !== 'none'
+      );
     });
   });
 
   function updateLightbox(index) {
-    if (!currentGalleryList.length) return;
+    if (!currentGalleryList.length || !lightboxImg) return;
+
     currentIndex = (index + currentGalleryList.length) % currentGalleryList.length;
+
     const item = currentGalleryList[currentIndex];
     const img = $('img', item);
+
+    if (!img) return;
+
     const title = $('.gallery-title', item)?.textContent || img.alt;
 
     lightboxImg.src = img.src;
     lightboxImg.alt = img.alt;
-    lightboxCaption.textContent = title;
-    lightboxCount.textContent = `${String(currentIndex + 1).padStart(2, '0')} / ${String(currentGalleryList.length).padStart(2, '0')}`;
+
+    if (lightboxCaption) lightboxCaption.textContent = title;
+
+    if (lightboxCount) {
+      lightboxCount.textContent =
+        `${String(currentIndex + 1).padStart(2, '0')} / ${String(currentGalleryList.length).padStart(2, '0')}`;
+    }
   }
 
   function openLightbox(item) {
     const visibleIndex = currentGalleryList.indexOf(item);
-    if (visibleIndex === -1) return;
+
+    if (visibleIndex === -1 || !lightbox) return;
+
     updateLightbox(visibleIndex);
+
     lightbox.classList.add('open');
     lightbox.setAttribute('aria-hidden', 'false');
     document.body.classList.add('no-scroll');
   }
 
   function closeLightbox() {
+    if (!lightbox) return;
+
     lightbox.classList.remove('open');
     lightbox.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('no-scroll');
@@ -151,11 +175,18 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   if (lightboxClose) lightboxClose.addEventListener('click', closeLightbox);
-  if (lightboxPrev) lightboxPrev.addEventListener('click', () => updateLightbox(currentIndex - 1));
-  if (lightboxNext) lightboxNext.addEventListener('click', () => updateLightbox(currentIndex + 1));
+
+  if (lightboxPrev) {
+    lightboxPrev.addEventListener('click', () => updateLightbox(currentIndex - 1));
+  }
+
+  if (lightboxNext) {
+    lightboxNext.addEventListener('click', () => updateLightbox(currentIndex + 1));
+  }
 
   document.addEventListener('keydown', e => {
     if (!lightbox || !lightbox.classList.contains('open')) return;
+
     if (e.key === 'Escape') closeLightbox();
     if (e.key === 'ArrowLeft') updateLightbox(currentIndex - 1);
     if (e.key === 'ArrowRight') updateLightbox(currentIndex + 1);
@@ -165,10 +196,15 @@ document.addEventListener('DOMContentLoaded', () => {
   $$('.faq-trigger').forEach(trigger => {
     trigger.addEventListener('click', () => {
       const item = trigger.closest('.faq-item');
+      if (!item) return;
+
       const isOpen = item.classList.contains('active');
 
       $$('.faq-item').forEach(i => i.classList.remove('active'));
-      $$('.faq-trigger').forEach(t => t.setAttribute('aria-expanded', 'false'));
+
+      $$('.faq-trigger').forEach(t => {
+        t.setAttribute('aria-expanded', 'false');
+      });
 
       if (!isOpen) {
         item.classList.add('active');
@@ -184,13 +220,19 @@ document.addEventListener('DOMContentLoaded', () => {
   const refCodeEl = $('#refCode');
   const waRedirectBtn = $('#waRedirectBtn');
 
+  // Official Booking WhatsApp Number
+  const WHATSAPP_NUMBER = '923350991548';
+
   if (bookingForm) {
     bookingForm.addEventListener('submit', e => {
       e.preventDefault();
+
       let isValid = true;
 
       // Reset errors
-      $$('.form-group').forEach(group => group.classList.remove('invalid'));
+      $$('.form-group').forEach(group => {
+        group.classList.remove('invalid');
+      });
 
       const nameInput = $('#fullName');
       const emailInput = $('#email');
@@ -200,44 +242,71 @@ document.addEventListener('DOMContentLoaded', () => {
       const guestsSelect = $('#guests');
       const msgInput = $('#message');
 
-      if (!nameInput.value.trim()) {
-        nameInput.closest('.form-group').classList.add('invalid');
+      // Validate required fields
+      if (!nameInput || !nameInput.value.trim()) {
+        nameInput?.closest('.form-group')?.classList.add('invalid');
         isValid = false;
       }
 
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailInput.value.trim() || !emailRegex.test(emailInput.value.trim())) {
-        emailInput.closest('.form-group').classList.add('invalid');
+
+      if (
+        !emailInput ||
+        !emailInput.value.trim() ||
+        !emailRegex.test(emailInput.value.trim())
+      ) {
+        emailInput?.closest('.form-group')?.classList.add('invalid');
         isValid = false;
       }
 
-      if (!phoneInput.value.trim()) {
-        phoneInput.closest('.form-group').classList.add('invalid');
+      if (!phoneInput || !phoneInput.value.trim()) {
+        phoneInput?.closest('.form-group')?.classList.add('invalid');
         isValid = false;
       }
 
-      if (!packageSelect.value) {
-        packageSelect.closest('.form-group').classList.add('invalid');
+      if (!packageSelect || !packageSelect.value) {
+        packageSelect?.closest('.form-group')?.classList.add('invalid');
         isValid = false;
       }
 
       if (!isValid) return;
 
       const submitBtn = $('#submitBtn');
-      submitBtn.disabled = true;
 
-      // Generate random inquiry ref code
-      const refNumber = 'KTP-' + Math.floor(10000 + Math.random() * 90000);
-      if (refCodeEl) refCodeEl.textContent = refNumber;
+      if (submitBtn) submitBtn.disabled = true;
 
-      // Build WhatsApp message string
-      const packageNameText = packageSelect.options[packageSelect.selectedIndex].text;
-      const guestsText = guestsSelect ? guestsSelect.options[guestsSelect.selectedIndex].text : 'N/A';
-      const dateText = dateInput && dateInput.value ? dateInput.value : 'Not specified';
-      const userMessage = msgInput && msgInput.value.trim() ? msgInput.value.trim() : 'None';
+      try {
+        // Generate random inquiry reference code
+        const refNumber =
+          'KTP-' + Math.floor(10000 + Math.random() * 90000);
 
-      const waMessageText = 
-`*KATPANA DESERT TOUR INQUIRY* (${refNumber})
+        if (refCodeEl) {
+          refCodeEl.textContent = refNumber;
+        }
+
+        // Collect booking information
+        const packageNameText =
+          packageSelect.options[packageSelect.selectedIndex].text;
+
+        const guestsText =
+          guestsSelect && guestsSelect.selectedIndex >= 0
+            ? guestsSelect.options[guestsSelect.selectedIndex].text
+            : 'N/A';
+
+        const dateText =
+          dateInput && dateInput.value
+            ? dateInput.value
+            : 'Not specified';
+
+        const userMessage =
+          msgInput && msgInput.value.trim()
+            ? msgInput.value.trim()
+            : 'None';
+
+        // Build WhatsApp message
+        const waMessageText =
+`*KATPANA DESERT TOUR INQUIRY*
+Reference: ${refNumber}
 -----------------------------------------
 👤 *Name:* ${nameInput.value.trim()}
 📧 *Email:* ${emailInput.value.trim()}
@@ -247,48 +316,67 @@ document.addEventListener('DOMContentLoaded', () => {
 👥 *Travelers:* ${guestsText}
 💬 *Message:* ${userMessage}
 -----------------------------------------
-sent via katpanadesert.com`;
+Sent via katpanadesert.com`;
 
-      const whatsappURL = `https://wa.me/923350991548?text=${encodeURIComponent(waMessageText)}`;
+        // Correct WhatsApp destination
+        const whatsappURL =
+          `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(waMessageText)}`;
 
-      // Update redirect button link
-      if (waRedirectBtn) {
-        waRedirectBtn.href = whatsappURL;
+        // Update success modal WhatsApp button
+        if (waRedirectBtn) {
+          waRedirectBtn.href = whatsappURL;
+          waRedirectBtn.target = '_blank';
+          waRedirectBtn.rel = 'noopener noreferrer';
+        }
+
+        // Show success modal
+        if (successModal) {
+          successModal.classList.add('open');
+          successModal.setAttribute('aria-hidden', 'false');
+        }
+
+        // Open WhatsApp
+        window.open(whatsappURL, '_blank', 'noopener,noreferrer');
+
+        // Reset booking form
+        bookingForm.reset();
+
+      } catch (error) {
+        console.error('Booking form error:', error);
+        alert('Something went wrong. Please try again.');
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
-
-      // Show Success Modal
-      if (successModal) {
-        successModal.classList.add('open');
-        successModal.setAttribute('aria-hidden', 'false');
-      }
-
-      // Automatically open WhatsApp window
-      window.open(whatsappURL, '_blank');
-
-      // Reset form
-      bookingForm.reset();
-      submitBtn.disabled = false;
     });
   }
 
+  // Close Success Modal
   function closeModal() {
-    if (successModal) {
-      successModal.classList.remove('open');
-      successModal.setAttribute('aria-hidden', 'true');
-    }
+    if (!successModal) return;
+
+    successModal.classList.remove('open');
+    successModal.setAttribute('aria-hidden', 'true');
   }
 
-  if (modalCloseBtn) modalCloseBtn.addEventListener('click', closeModal);
+  if (modalCloseBtn) {
+    modalCloseBtn.addEventListener('click', closeModal);
+  }
 
   // Magnetic Button Cursor Effect (fine pointers only)
-  if (matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (
+    matchMedia('(pointer:fine)').matches &&
+    !matchMedia('(prefers-reduced-motion: reduce)').matches
+  ) {
     $$('.magnetic').forEach(el => {
       el.addEventListener('pointermove', e => {
         const r = el.getBoundingClientRect();
+
         const x = (e.clientX - (r.left + r.width / 2)) * 0.1;
         const y = (e.clientY - (r.top + r.height / 2)) * 0.1;
+
         el.style.transform = `translate(${x}px, ${y}px)`;
       });
+
       el.addEventListener('pointerleave', () => {
         el.style.transform = '';
       });
